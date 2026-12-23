@@ -1,8 +1,11 @@
-FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY index.html style.css /usr/share/nginx/html/
-COPY src /usr/share/nginx/html/src
-COPY images /usr/share/nginx/html/images
+FROM node:20-alpine
+WORKDIR /app
+COPY index.html style.css server.js package.json ./
+COPY src ./src
+COPY images ./images
 ARG COMMIT=""
 ARG DEPLOYED_AT=""
-RUN printf '{"commit":"%s","deployedAt":"%s"}\n' "$COMMIT" "$DEPLOYED_AT" > /usr/share/nginx/html/version.json
+RUN printf '{"commit":"%s","deployedAt":"%s"}\n' "$COMMIT" "$DEPLOYED_AT" > /app/version.json
+ENV PORT=8080
+EXPOSE 8080
+CMD ["node", "server.js"]
