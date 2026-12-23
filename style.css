@@ -137,3 +137,19 @@ footer a { color: var(--good); }
 #answer > ul { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .6rem; }
 #answer > ul > li > span:last-child { display: block; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+.story { list-style: none; padding: 0; margin-top: 1rem; max-width: 60ch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
+.panel { position: relative; background: var(--card); border: 2px solid var(--edge); border-radius: 12px; padding: .8rem .6rem; text-align: center; line-height: 1.3; }
+.panel .pic { display: grid; place-content: center; min-height: 4.2rem; font-size: 1.75rem; font-weight: 800; line-height: 1.25; }
+.panel b, .panel span:last-child { display: block; }
+.story .panel:not(:last-child)::after { content: "→"; content: "→" / ""; position: absolute; right: -1.6rem; width: 1.5rem; top: 50%; translate: 0 -50%; font-size: 1.3rem; font-weight: 800; color: var(--mat); }
+.story .panel:last-child, .panel.wanted { border-color: var(--mat); background: #dff0e9; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: .8rem 0 1rem; }
+.compare .pic { font-size: 2.1rem; }
+.panel.got { border-color: var(--orange-deep); }
+@media (max-width: 480px) {
+  .story { gap: 1.1rem; }
+  .story .panel { padding: .6rem .35rem; font-size: .9rem; }
+  .story .pic { font-size: 1.35rem; min-height: 3.6rem; }
+  .story .panel:not(:last-child)::after { right: -1.1rem; width: 1rem; font-size: 1rem; }
+}

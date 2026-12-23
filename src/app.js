@@ -3,6 +3,7 @@ import { PARTS, SLOTS } from './parts.js';
 import { run, score, budgetFor, answerFor } from './engine.js';
 import { drawBot } from './bot.js';
 import { drawDiagram } from './diagram.js';
+import { SCENES, oopsFor } from './scenes.js';
 import { showVersion } from './version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +36,11 @@ function emoji(char) {
   node.setAttribute('aria-hidden', 'true');
   return node;
 }
+const picture = (tag, className, pic, ...text) => {
+  const art = emoji(pic);
+  art.className = 'pic';
+  return el(tag, { className }, art, ...text);
+};
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const unlocked = (i) => i === 0 || Boolean(stars[MISSIONS[i - 1].id]);
 
@@ -59,6 +65,7 @@ function openMission(i, focus = false) {
   $('intro').textContent = m.intro;
   $('task').textContent = m.task;
   $('materials').textContent = m.materials ?? '';
+  $('story').replaceChildren(...SCENES[m.id].story.map(([pic, text]) => picture('li', 'panel', pic, el('span', {}, text))));
   renderNav();
   renderBench(m);
   toggleAnswer(false);
@@ -203,7 +210,9 @@ function showVerdict(m, result) {
     reveal.onclick = () => { toggleAnswer(true); $('answer').scrollIntoView({ block: 'start' }); $('answer').focus({ preventScroll: true }); };
     card = el('div', { className: 'fail' },
       el('h3', {}, emoji('💥'), ' The job went wrong'),
-      el('p', {}, el('b', {}, first.text)),
+      el('div', { className: 'compare' },
+        picture('div', 'panel wanted', SCENES[m.id].story[2][0], el('b', {}, 'You wanted'), el('span', {}, SCENES[m.id].story[2][1])),
+        picture('div', 'panel got', oopsFor(m.id, first.part), el('b', {}, 'You got'), el('span', {}, first.text))),
       el('p', {}, first.why),
       ...(others.length ? [el('p', {}, `${others.length} more ${others.length === 1 ? 'problem is' : 'problems are'} marked “Trouble” above. Fix this one first, or tackle them all.`)] : []),
       drawDiagram(harness, result),

@@ -17,6 +17,7 @@ model is called.
 - 🧰 `src/parts.js`: the parts and what they cost per turn.
 - ⚙️ `src/engine.js`: runs a harness through a mission.
 - 🎨 `src/app.js`, `src/bot.js`: the page and the bot drawing.
+- 🖼️ `src/scenes.js`: the pictures for each mission and each mistake.
 - 🗺️ `src/diagram.js`: the architecture diagram shown after each run.
 
 🎓 From [Cambridge AI Academy](https://www.cambridgeaiacademy.co.uk/).
