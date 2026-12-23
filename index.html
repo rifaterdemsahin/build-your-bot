@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Bot</title>
+<meta name="description" content="Fit a bot with instructions, tools, memory and guardrails, send it on a job, and learn how AI agents work.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='7' width='24' height='19' rx='6' fill='%23ff6b3d'/%3E%3Ccircle cx='12' cy='16' r='3' fill='%23fff'/%3E%3Ccircle cx='20' cy='16' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1><span aria-hidden="true">🤖</span> Build Your Bot</h1>
+  <nav aria-label="Missions"><ol id="missions"></ol></nav>
+</header>
+<main>
+  <section class="brief" aria-labelledby="title">
+    <h2 id="title" tabindex="-1"></h2>
+    <p id="intro"></p>
+    <div class="task"><h3><span aria-hidden="true">📣</span> The job</h3><p id="task"></p><p id="materials" class="materials"></p></div>
+  </section>
+  <section class="mat" aria-label="Your bot">
+    <div id="bot"></div>
+    <div class="launch">
+      <button id="run" class="primary" type="button"><span aria-hidden="true">🚀</span> Send it to work</button>
+      <button id="skip" type="button" hidden>Skip to the end</button>
+      <p id="estimate"></p>
+      <p class="hint"><span aria-hidden="true">💰</span> Tokens are the chunks of text a model reads and writes. You pay for each one.</p>
+    </div>
+  </section>
+  <section class="bench" aria-labelledby="bench-title">
+    <h2 id="bench-title"><span aria-hidden="true">🛠️</span> Parts bench</h2>
+    <div id="slots"></div>
+    <details><summary>See this harness as code</summary><pre id="code" tabindex="0"></pre>
+    <p class="fine">A simplified sketch. Real agent frameworks use the same ideas with different names.</p></details>
+  </section>
+  <section class="log" aria-labelledby="log-title">
+    <h2 id="log-title"><span aria-hidden="true">📜</span> What the bot did</h2>
+    <p id="empty">Fit some parts, then send your bot to work. You’ll see each turn here. Failing is a good way to find out what a part is for.</p>
+    <ol id="trace" aria-live="polite"></ol>
+    <div id="verdict" tabindex="-1"></div>
+  </section>
+</main>
+<footer>
+  <a class="academy" href="https://www.cambridgeaiacademy.co.uk/">
+    <img src="images/academy-banner.jpg" width="1200" height="669" loading="lazy" alt="People building AI agents and small robots together around a table">
+    <span><b>Cambridge AI Academy</b> Build AI agents for real at hands-on workshops in Cambridge. <u>Visit the academy</u></span>
+  </a>
+  <p>The bots are simulated, so the same harness always gets the same result. No AI model is called, and progress is saved only in this browser. <button id="reset" type="button">Start over</button></p>
+  <p id="version"></p>
+</footer>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

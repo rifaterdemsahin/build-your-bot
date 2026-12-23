@@ -1,0 +1,220 @@
+import { MISSIONS } from './missions.js';
+import { PARTS, SLOTS } from './parts.js';
+import { run, score, budgetFor } from './engine.js';
+import { drawBot } from './bot.js';
+import { drawDiagram } from './diagram.js';
+import { showVersion } from './version.js';
+
+const $ = (id) => document.getElementById(id);
+const KEY = 'build-your-bot';
+const WHO = { think: ['💭', 'Thinks'], act: ['🔧', 'Acts'], see: ['👀', 'Sees'], memory: ['🧠', 'Memory'], check: ['🔍', 'Check'], guard: ['🛡️', 'Guardrail'], bad: ['💥', 'Trouble'], answer: ['💬', 'Answers'], 'answer-bad': ['💬', 'Answers'] };
+
+let stars = load();
+let index = Math.max(0, MISSIONS.findIndex((m) => !stars[m.id]));
+if (Object.keys(stars).length === MISSIONS.length) index = 0;
+let harness;
+let playback = null; // { timer, finish }
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY)) ?? {};
+    return Object.fromEntries(MISSIONS.filter((m) => [1, 2, 3].includes(saved[m.id])).map((m) => [m.id, saved[m.id]]));
+  } catch { return {}; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(stars)); } catch { /* the game still works, it just won't remember */ }
+}
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+// Decorative: the words beside it carry the meaning, so screen readers skip it.
+function emoji(char) {
+  const node = el('span', { className: 'emoji' }, char);
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const unlocked = (i) => i === 0 || Boolean(stars[MISSIONS[i - 1].id]);
+
+function renderNav() {
+  $('missions').replaceChildren(...MISSIONS.map((m, i) => {
+    const got = stars[m.id];
+    const open = unlocked(i);
+    const b = el('button', { type: 'button', disabled: !open, title: open ? m.title : 'Finish the mission before this one first' }, String(i + 1), el('small', {}, got ? starText(got) : ''));
+    b.setAttribute('aria-label', `Mission ${i + 1}: ${m.title}. ${got ? `${got} of 3 stars` : open ? 'Not finished' : 'Locked'}`);
+    if (i === index) b.setAttribute('aria-current', 'step');
+    b.onclick = () => openMission(i, true);
+    return el('li', {}, b);
+  }));
+}
+
+function openMission(i, focus = false) {
+  stopPlayback();
+  index = i;
+  const m = MISSIONS[i];
+  harness = { parts: [...m.start], limit: m.limit };
+  $('title').replaceChildren(emoji(m.emoji), ' ', m.title);
+  $('intro').textContent = m.intro;
+  $('task').textContent = m.task;
+  $('materials').textContent = m.materials ?? '';
+  renderNav();
+  renderBench(m);
+  clearLog();
+  refresh();
+  if (focus) { $('title').focus({ preventScroll: true }); window.scrollTo(0, 0); }
+}
+
+function renderBench(m) {
+  const groups = Object.entries(SLOTS).map(([slot, info]) => {
+    const parts = m.parts.filter((p) => PARTS[p].slot === slot);
+    if (slot === 'limit' ? m.fixedLimit : !parts.length) return null;
+    const legend = el('legend', {}, ...(m.slot === slot ? [el('span', { className: 'new' }, 'New')] : []), emoji(info.emoji), ' ', el('b', {}, info.name), ' ', el('span', {}, info.blurb));
+    if (slot === 'limit') {
+      const out = el('output', {}, `${harness.limit} turns`);
+      const range = el('input', { type: 'range', min: 1, max: 20, value: harness.limit });
+      range.setAttribute('aria-label', 'Turn limit');
+      range.oninput = () => { harness.limit = Number(range.value); out.textContent = `${harness.limit} ${harness.limit === 1 ? 'turn' : 'turns'}`; changed(); };
+      return el('fieldset', {}, legend, el('div', { className: 'limit' }, range, out));
+    }
+    return el('fieldset', {}, legend, el('div', { className: 'parts' }, ...parts.map((id) => {
+      const box = el('input', { type: 'checkbox', checked: harness.parts.includes(id) });
+      box.onchange = () => {
+        harness.parts = m.parts.filter((p) => (p === id ? box.checked : harness.parts.includes(p)));
+        changed();
+      };
+      return el('label', { className: 'part' }, box, el('b', {}, PARTS[id].name), emoji(PARTS[id].emoji), el('small', {}, PARTS[id].blurb));
+    })));
+  });
+  $('slots').replaceChildren(...groups.filter(Boolean));
+}
+
+// Any change to the harness makes the last run out of date.
+function changed() {
+  stopPlayback();
+  clearLog();
+  refresh();
+}
+function clearLog() {
+  $('trace').replaceChildren();
+  $('verdict').replaceChildren();
+  $('empty').hidden = false;
+}
+function refresh(mood = 'idle') {
+  $('bot').innerHTML = drawBot(harness, mood); // built only from our own part names
+  const cost = 100 + harness.parts.reduce((sum, p) => sum + PARTS[p].cost, 0);
+  $('estimate').textContent = `About ${cost} tokens a turn. Budget: ${budgetFor(MISSIONS[index]).toLocaleString('en')}.`;
+  $('code').textContent = asCode();
+}
+
+function asCode() {
+  const list = (slot) => harness.parts.filter((p) => PARTS[p].slot === slot).map((p) => PARTS[p].code);
+  const block = (items) => (items.length ? `[\n${items.map((x) => `    ${JSON.stringify(x)},`).join('\n')}\n  ]` : '[]');
+  return `bot = {
+  instructions: ${block(list('instructions'))},
+  tools: ${block(list('tools'))},
+  memory: ${JSON.stringify(list('memory'))},
+  checks: ${JSON.stringify(list('checks'))},
+  guardrails: {${list('guardrails').map((g) => `\n    ${g},`).join('')}${list('guardrails').length ? '\n  ' : ''}},
+  max_turns: ${harness.limit},
+}
+
+# the loop every agent runs
+while turns < bot.max_turns:
+  reply = model(bot.instructions, bot.tools, history)
+  if reply.is_finished: break
+  result = use_tool(reply)   # guardrails and checks go here
+  history.add(result)        # memory goes here`;
+}
+
+function stopPlayback() {
+  if (playback) clearTimeout(playback.timer);
+  playback = null;
+  $('run').disabled = false;
+  $('skip').hidden = true;
+}
+
+function start() {
+  const m = MISSIONS[index];
+  const result = run(m, harness);
+  stopPlayback();
+  clearLog();
+  $('empty').hidden = true;
+  $('run').disabled = true;
+  $('skip').hidden = false;
+  refresh('working');
+  if (matchMedia('(max-width: 860px)').matches) $('log-title').scrollIntoView();
+
+  let i = 0;
+  let lastTurn = 0;
+  const addLine = () => {
+    const { kind, text, turn } = result.trace[i++];
+    $('trace').append(el('li', { className: `${kind}${turn !== lastTurn ? ' turn' : ''}` }, el('span', { className: 'who' }, emoji(WHO[kind][0]), ' ', WHO[kind][1]), el('span', { className: 'what' }, text)));
+    lastTurn = turn;
+  };
+  const finish = () => {
+    while (i < result.trace.length) addLine();
+    stopPlayback();
+    showVerdict(m, result);
+  };
+  const tick = () => {
+    if (i >= result.trace.length) return finish();
+    addLine();
+    playback.timer = setTimeout(tick, 750);
+  };
+  playback = { timer: 0, finish };
+  tick();
+}
+
+function showVerdict(m, result) {
+  refresh(result.success ? 'happy' : 'sad');
+  let card;
+  if (!result.success) {
+    const [first, ...others] = result.flaws;
+    const again = el('button', { type: 'button' }, 'Back to the bench');
+    again.onclick = () => { $('slots').scrollIntoView({ block: 'start' }); $('slots').querySelector('input').focus({ preventScroll: true }); };
+    card = el('div', { className: 'fail' },
+      el('h3', {}, emoji('💥'), ' The job went wrong'),
+      el('p', {}, el('b', {}, first.text)),
+      el('p', {}, first.why),
+      ...(others.length ? [el('p', {}, `${others.length} more ${others.length === 1 ? 'problem is' : 'problems are'} marked “Trouble” above. Fix this one first, or tackle them all.`)] : []),
+      drawDiagram(harness, result),
+      again);
+  } else {
+    const { goals, stars: got } = score(m, result);
+    stars[m.id] = Math.max(got, stars[m.id] ?? 0);
+    save();
+    renderNav();
+    const detail = {
+      'Task done': `in ${result.turns} turns`,
+      'No spare parts': result.unused.length ? `never needed: ${result.unused.map((p) => PARTS[p].name).join(', ')}` : 'everything you fitted got used',
+      'Within budget': `${result.tokens.toLocaleString('en')} of ${budgetFor(m).toLocaleString('en')} tokens`,
+    };
+    const last = index === MISSIONS.length - 1;
+    const next = el('button', { type: 'button', className: 'primary' }, last ? 'Replay from the first mission' : `Next: ${MISSIONS[index + 1].title}`);
+    next.onclick = () => openMission(last ? 0 : index + 1, true);
+    card = el('div', { className: 'win' },
+      el('h3', {}, emoji(last ? '🏆' : '🎉'), last ? ' You built a complete harness' : ' Job done'),
+      el('ul', {}, ...goals.map((g) => el('li', {}, `${g.met ? '★' : '☆'} `, el('b', {}, g.name), `: ${detail[g.name]}`))),
+      drawDiagram(harness, result),
+      el('p', {}, emoji('💡'), ' ', m.learned),
+      el('p', {}, emoji('🌍'), ' ', el('b', {}, 'In real life: '), m.real),
+      ...(got < 3 ? [el('p', {}, 'Change the parts and run it again to earn the missing stars.')] : []),
+      next);
+  }
+  $('verdict').replaceChildren(card);
+  $('verdict').focus({ preventScroll: true });
+  card.scrollIntoView({ block: 'nearest' });
+}
+
+$('run').onclick = start;
+$('skip').onclick = () => playback?.finish();
+$('reset').onclick = () => {
+  if (!confirm('Erase your stars and start from the first mission?')) return;
+  stars = {};
+  save();
+  openMission(0, true);
+};
+openMission(index);
+showVersion($('version'));
