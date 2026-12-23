@@ -18,3 +18,9 @@ primary_region = "lhr"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "256mb"
+
+# High scores live here, so they survive deploys and restarts.
+[mounts]
+  source = "scores"
+  destination = "/data"
+  initial_size = "1gb"

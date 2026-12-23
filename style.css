@@ -159,3 +159,32 @@ footer a { color: var(--good); }
 .turns.high { border-color: #d99a00; background: #fff3cc; }
 .turns b, .turns > span { display: block; }
 .turns .bar { margin: .35rem 0; overflow-wrap: anywhere; line-height: 1.4; }
+
+#finale { max-width: 1300px; margin: auto; padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem; }
+.credits { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 1rem 2.5rem; align-items: center; color: #fff; background: var(--mat-deep); border-radius: 18px; padding: 1.5rem 2rem; }
+.credits h2 { font-size: clamp(2rem, 4vw, 3.1rem); font-weight: 800; margin-bottom: .5rem; }
+.credits a { color: var(--yellow); }
+.credits ellipse { fill: #0a2e28; }
+#credits { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.2rem; margin: 1rem 0 0; }
+#credits:empty { display: none; }
+#credits dt { color: #d3e6df; } #credits dd { margin: 0; font-weight: 600; }
+.boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3rem; margin-top: 2rem; }
+.boards h3 { font-size: 1.35rem; margin-bottom: .6rem; }
+.boards table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.boards th, .boards td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--edge); overflow-wrap: anywhere; }
+.boards th { color: var(--soft); font-weight: 600; font-size: .92rem; }
+.boards :is(th, td):last-child { text-align: right; white-space: nowrap; }
+.boards tfoot td { font-weight: 800; border-bottom: 0; }
+.boards td button { padding: .15rem .7rem; }
+.boards .me td { background: var(--yellow); font-weight: 800; }
+.boards .fine { margin-top: .6rem; }
+#score-form { margin-top: 1.2rem; }
+#score-form label { font-weight: 600; display: block; margin-bottom: .3rem; }
+#nickname { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--soft); border-radius: 10px; padding: .5rem .8rem; flex: 1 1 11rem; min-width: 0; }
+#score-status { font-weight: 600; margin-top: .8rem; }
+@media (max-width: 860px) {
+  .boards { grid-template-columns: minmax(0, 1fr); }
+  .credits { grid-template-columns: minmax(0, 1fr); padding: 1.2rem; }
+  #finale-bot { max-width: 180px; margin: auto; width: 100%; }
+}
+.boards #my-score :is(th, td):nth-child(2) { white-space: nowrap; overflow-wrap: normal; }

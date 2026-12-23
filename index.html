@@ -14,7 +14,7 @@
   <h1><span aria-hidden="true">🤖</span> Build Your Bot</h1>
   <nav aria-label="Missions"><ol id="missions"></ol></nav>
 </header>
-<main>
+<main id="game">
   <section class="brief" aria-labelledby="title">
     <h2 id="title" tabindex="-1"></h2>
     <p id="intro"></p>
@@ -45,12 +45,39 @@
     <div id="verdict" tabindex="-1"></div>
   </section>
 </main>
+<section id="finale" aria-labelledby="finale-title" hidden>
+  <div class="credits">
+    <div id="finale-bot"></div>
+    <div>
+      <h2 id="finale-title" tabindex="-1"></h2>
+      <p id="finale-text"></p>
+      <dl id="credits"></dl>
+    </div>
+  </div>
+  <div class="boards">
+    <div>
+      <h3><span aria-hidden="true">🏅</span> Your score</h3>
+      <div id="my-score"></div>
+      <form id="score-form" hidden>
+        <label for="nickname">Nickname for the leaderboard</label>
+        <div class="actions"><input id="nickname" maxlength="16" autocomplete="off" required><button class="primary">Save my score</button></div>
+        <p class="fine">Everyone can see this, so don’t use your full name.</p>
+      </form>
+      <p id="score-status" role="status"></p>
+    </div>
+    <div>
+      <h3><span aria-hidden="true">🏆</span> High scores</h3>
+      <div id="leaderboard"></div>
+      <p class="fine">100 points a star, and up to 100 more for solving a mission in few tries. Reveal the answer first and a mission is worth 150 at most.</p>
+    </div>
+  </div>
+</section>
 <footer>
   <a class="academy" href="https://www.cambridgeaiacademy.co.uk/">
     <img src="images/academy-banner.jpg" width="1200" height="669" loading="lazy" alt="People building AI agents and small robots together around a table">
     <span><b>Cambridge AI Academy</b> Build AI agents for real at hands-on workshops in Cambridge. <u>Visit the academy</u></span>
   </a>
-  <p>The bots are simulated, so the same harness always gets the same result. No AI model is called, and progress is saved only in this browser. <button id="reset" type="button">Start over</button></p>
+  <p>The bots are simulated, so the same harness always gets the same result. No AI model is called, and progress stays in this browser unless you save a high score. <button id="reset" type="button">Start over</button></p>
   <p id="version"></p>
 </footer>
 <script type="module" src="src/app.js"></script>

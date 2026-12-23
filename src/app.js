@@ -3,14 +3,18 @@ import { PARTS, SLOTS } from './parts.js';
 import { run, score, budgetFor, answerFor, limitFeedback } from './engine.js';
 import { drawBot } from './bot.js';
 import { drawDiagram } from './diagram.js';
+import { missionPoints } from './scoring.js';
+import { setupFinale } from './finale.js';
 import { SCENES, oopsFor } from './scenes.js';
 import { showVersion } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'build-your-bot';
+const PLAYS_KEY = 'build-your-bot-plays';
 const WHO = { think: ['💭', 'Thinks'], act: ['🔧', 'Acts'], see: ['👀', 'Sees'], memory: ['🧠', 'Memory'], check: ['🔍', 'Check'], guard: ['🛡️', 'Guardrail'], bad: ['💥', 'Trouble'], answer: ['💬', 'Answers'], 'answer-bad': ['💬', 'Answers'] };
 
 let stars = load();
+let plays = loadPlays(); // { runId, name, missions: { id: { tries, revealed, best } } }
 let index = Math.max(0, MISSIONS.findIndex((m) => !stars[m.id]));
 if (Object.keys(stars).length === MISSIONS.length) index = 0;
 let harness;
@@ -25,6 +29,14 @@ function load() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(stars)); } catch { /* the game still works, it just won't remember */ }
 }
+function loadPlays() {
+  const fresh = { runId: crypto.randomUUID(), name: '', missions: {} };
+  try { return { ...fresh, ...JSON.parse(localStorage.getItem(PLAYS_KEY)) }; } catch { return fresh; }
+}
+function savePlays() {
+  try { localStorage.setItem(PLAYS_KEY, JSON.stringify(plays)); } catch { /* scores just won't outlast this visit */ }
+}
+const playOf = (m) => (plays.missions[m.id] ??= { tries: 0, revealed: false, best: null });
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -45,19 +57,36 @@ const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const unlocked = (i) => i === 0 || Boolean(stars[MISSIONS[i - 1].id]);
 
 function renderNav() {
+  const onFinale = !$('finale').hidden;
+  const trophy = el('button', { type: 'button', title: 'High scores' }, '🏆', el('small', {}, 'Scores'));
+  trophy.setAttribute('aria-label', 'High scores');
+  if (onFinale) trophy.setAttribute('aria-current', 'step');
+  trophy.onclick = openFinale;
   $('missions').replaceChildren(...MISSIONS.map((m, i) => {
     const got = stars[m.id];
     const open = unlocked(i);
     const b = el('button', { type: 'button', disabled: !open, title: open ? m.title : 'Finish the mission before this one first' }, String(i + 1), el('small', {}, got ? starText(got) : ''));
     b.setAttribute('aria-label', `Mission ${i + 1}: ${m.title}. ${got ? `${got} of 3 stars` : open ? 'Not finished' : 'Locked'}`);
-    if (i === index) b.setAttribute('aria-current', 'step');
+    if (i === index && !onFinale) b.setAttribute('aria-current', 'step');
     b.onclick = () => openMission(i, true);
     return el('li', {}, b);
-  }));
+  }), el('li', {}, trophy));
+}
+
+function openFinale() {
+  stopPlayback();
+  $('game').hidden = true;
+  $('finale').hidden = false;
+  renderNav();
+  finale.show(plays);
+  $('finale-title').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 
 function openMission(i, focus = false) {
   stopPlayback();
+  $('game').hidden = false;
+  $('finale').hidden = true;
   index = i;
   const m = MISSIONS[i];
   harness = { parts: [...m.start], limit: m.limit };
@@ -117,12 +146,14 @@ function refresh(mood = 'idle') {
 }
 
 function toggleAnswer(show) {
-  $('reveal').textContent = show ? '🙈 Hide answer' : '💡 Reveal answer';
+  $('reveal').textContent = show ? '🙈 Hide answer' : '💡 Reveal answer (fewer points)';
   $('reveal').setAttribute('aria-expanded', String(show));
   $('answer').hidden = !show;
   if (!show) return $('answer').replaceChildren();
 
   const m = MISSIONS[index];
+  playOf(m).revealed = true;
+  savePlays();
   const { parts, result, minTurns } = answerFor(m);
   const fit = el('button', { type: 'button', className: 'primary' }, emoji('🔧'), ' Fit these parts');
   fit.onclick = () => {
@@ -170,6 +201,8 @@ function stopPlayback() {
 function start() {
   const m = MISSIONS[index];
   const result = run(m, harness);
+  playOf(m).tries += 1;
+  savePlays();
   stopPlayback();
   clearLog();
   $('empty').hidden = true;
@@ -223,7 +256,7 @@ function showVerdict(m, result) {
     const [first, ...others] = result.flaws;
     const again = el('button', { type: 'button' }, 'Back to the bench');
     again.onclick = () => { $('slots').scrollIntoView({ block: 'start' }); $('slots').querySelector('input').focus({ preventScroll: true }); };
-    const reveal = el('button', { type: 'button' }, emoji('💡'), ' Reveal answer');
+    const reveal = el('button', { type: 'button' }, emoji('💡'), ' Reveal answer (fewer points)');
     reveal.onclick = () => { toggleAnswer(true); $('answer').scrollIntoView({ block: 'start' }); $('answer').focus({ preventScroll: true }); };
     card = el('div', { className: 'fail' },
       el('h3', {}, emoji('💥'), ' The job went wrong'),
@@ -239,6 +272,12 @@ function showVerdict(m, result) {
     const { goals, stars: got } = score(m, result);
     stars[m.id] = Math.max(got, stars[m.id] ?? 0);
     save();
+    const play = playOf(m);
+    const attempt = { parts: harness.parts, limit: harness.limit, tries: play.tries, revealed: play.revealed };
+    const { points } = missionPoints(m, attempt);
+    if (!play.best || points > missionPoints(m, play.best).points) play.best = attempt;
+    savePlays();
+    const best = missionPoints(m, play.best).points;
     renderNav();
     const detail = {
       'Task done': `in ${result.turns} turns`,
@@ -246,11 +285,12 @@ function showVerdict(m, result) {
       'Within budget': `${result.tokens.toLocaleString('en')} of ${budgetFor(m).toLocaleString('en')} tokens`,
     };
     const last = index === MISSIONS.length - 1;
-    const next = el('button', { type: 'button', className: 'primary' }, last ? 'Replay from the first mission' : `Next: ${MISSIONS[index + 1].title}`);
-    next.onclick = () => openMission(last ? 0 : index + 1, true);
+    const next = el('button', { type: 'button', className: 'primary' }, last ? '🎬 Credits and high scores' : `Next: ${MISSIONS[index + 1].title}`);
+    next.onclick = () => (last ? openFinale() : openMission(index + 1, true));
     card = el('div', { className: 'win' },
       el('h3', {}, emoji(last ? '🏆' : '🎉'), last ? ' You built a complete harness' : ' Job done'),
       el('ul', {}, ...goals.map((g) => el('li', {}, `${g.met ? '★' : '☆'} `, el('b', {}, g.name), `: ${detail[g.name]}`))),
+      el('p', {}, emoji('🏅'), ' ', el('b', {}, `${points} points`), best > points ? `. Your best here is still ${best}.` : ` on try ${play.tries}${play.revealed ? ', after seeing the answer' : ''}.`),
       ...turnNote(m, result),
       drawDiagram(harness, result),
       el('p', {}, emoji('💡'), ' ', m.learned),
@@ -267,10 +307,13 @@ $('run').onclick = start;
 $('reveal').onclick = () => toggleAnswer($('answer').hidden);
 $('skip').onclick = () => playback?.finish();
 $('reset').onclick = () => {
-  if (!confirm('Erase your stars and start from the first mission?')) return;
+  if (!confirm('Erase your stars and points, and start from the first mission?')) return;
   stars = {};
   save();
+  plays = { runId: crypto.randomUUID(), name: plays.name, missions: {} };
+  savePlays();
   openMission(0, true);
 };
+const finale = setupFinale({ savePlays, openMission: (i) => openMission(i, true) });
 openMission(index);
 showVersion($('version'));
