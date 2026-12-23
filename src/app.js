@@ -1,6 +1,6 @@
 import { MISSIONS } from './missions.js';
 import { PARTS, SLOTS } from './parts.js';
-import { run, score, budgetFor, answerFor } from './engine.js';
+import { run, score, budgetFor, answerFor, limitFeedback } from './engine.js';
 import { drawBot } from './bot.js';
 import { drawDiagram } from './diagram.js';
 import { SCENES, oopsFor } from './scenes.js';
@@ -199,6 +199,23 @@ function start() {
   tick();
 }
 
+const turnsText = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+function turnNote(m, result) {
+  const f = limitFeedback(m, harness, result);
+  if (!f) return [];
+  const num = (n) => n.toLocaleString('en');
+  const times = f.worstCase / budgetFor(m);
+  const [title, text, bar] = {
+    low: () => ['🪫 Not enough turns', `This bot needs ${turnsText(f.needed)} and you gave it ${f.limit}. It ran out before it could finish.`, '🟩'.repeat(f.limit) + '🟥'.repeat(-f.spare)],
+    ok: () => ['👍 About the right number of turns', `It needed ${f.needed} and you allowed ${f.limit}. ${f.spare ? 'A few spare is a sensible cushion.' : 'That’s exact, so one surprise would cut it off.'}`, '🟩'.repeat(f.needed) + '⬜'.repeat(f.spare)],
+    high: () => ['💸 Too many turns, and that gets expensive', f.wasted
+      ? `The job needed ${turnsText(f.needed)}. The bot kept going for ${f.wasted} more and burned ${num(f.wastedTokens)} extra tokens.`
+      : `It needed ${f.needed} and you allowed ${f.limit}. It stopped in time, so you didn’t pay for the rest. But a stuck bot could use every turn: about ${num(f.worstCase)} tokens${times > 1 ? `, or ${times.toFixed(1)} times your budget` : ''}.`,
+      '🟩'.repeat(f.needed) + '🟧'.repeat(f.spare)],
+  }[f.level]();
+  return [el('div', { className: `turns ${f.level}` }, el('b', {}, title), picture('div', 'bar', bar), el('span', {}, text))];
+}
+
 function showVerdict(m, result) {
   refresh(result.success ? 'happy' : 'sad');
   let card;
@@ -215,6 +232,7 @@ function showVerdict(m, result) {
         picture('div', 'panel got', oopsFor(m.id, first.part), el('b', {}, 'You got'), el('span', {}, first.text))),
       el('p', {}, first.why),
       ...(others.length ? [el('p', {}, `${others.length} more ${others.length === 1 ? 'problem is' : 'problems are'} marked “Trouble” above. Fix this one first, or tackle them all.`)] : []),
+      ...turnNote(m, result),
       drawDiagram(harness, result),
       el('div', { className: 'actions' }, again, reveal));
   } else {
@@ -233,6 +251,7 @@ function showVerdict(m, result) {
     card = el('div', { className: 'win' },
       el('h3', {}, emoji(last ? '🏆' : '🎉'), last ? ' You built a complete harness' : ' Job done'),
       el('ul', {}, ...goals.map((g) => el('li', {}, `${g.met ? '★' : '☆'} `, el('b', {}, g.name), `: ${detail[g.name]}`))),
+      ...turnNote(m, result),
       drawDiagram(harness, result),
       el('p', {}, emoji('💡'), ' ', m.learned),
       el('p', {}, emoji('🌍'), ' ', el('b', {}, 'In real life: '), m.real),

@@ -141,3 +141,25 @@ export function answerFor(mission) {
   const result = run(mission, solution);
   return { parts, result, minTurns: mission.fixedLimit ? null : result.turns };
 }
+
+/** Turns these parts need to get through the job, before any wandering. */
+export function turnsNeeded(mission, { parts }) {
+  const has = (p) => parts.includes(p);
+  return mission.steps.reduce((n, s) => n + 1 + (s.note && has('notes') ? 1 : 0) + (s.slip && has(s.tool) && has('verify') ? 1 : 0), 0);
+}
+
+const SPARE_TURNS = 4; // a sensible cushion; more than this is called too many
+
+/** Was the turn limit too low, about right, or too high? Null when the player can't set it. */
+export function limitFeedback(mission, harness, result) {
+  if (mission.fixedLimit) return null;
+  const { limit } = harness;
+  const needed = turnsNeeded(mission, harness);
+  const spare = limit - needed;
+  const wasted = Math.max(0, result.turns - needed);
+  const wastedTokens = wasted ? result.tokens - run(mission, { ...harness, limit: needed }).tokens : 0;
+  const perTurn = BASE_COST + harness.parts.reduce((sum, p) => sum + PARTS[p].cost, 0);
+  const worstCase = perTurn * limit + (harness.parts.includes('transcript') ? (HISTORY_COST * limit * (limit - 1)) / 2 : 0);
+  const level = spare < 0 ? 'low' : wasted || spare > SPARE_TURNS ? 'high' : 'ok';
+  return { level, limit, needed, spare, wasted, wastedTokens, worstCase };
+}

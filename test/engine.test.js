@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { run, score, budgetFor, answerFor } from '../src/engine.js';
+import { run, score, budgetFor, answerFor, limitFeedback } from '../src/engine.js';
 import { MISSIONS } from '../src/missions.js';
 import { PARTS } from '../src/parts.js';
 
@@ -69,4 +69,29 @@ test('the revealed answer explains every part and wins at its lowest turn limit'
     assert.ok(answer.parts.every((p) => p.without), m.id);
     if (answer.minTurns) assert.equal(run(m, { ...m.solution, limit: answer.minTurns }).success, true, m.id);
   }
+});
+
+test('turn feedback: too few, about right, too many', () => {
+  for (const m of MISSIONS.filter((x) => !x.fixedLimit)) {
+    const at = (limit, parts = m.solution.parts) => { const h = { parts, limit }; return limitFeedback(m, h, run(m, h)); };
+    const { needed } = at(m.solution.limit);
+    assert.equal(needed, run(m, m.solution).turns, m.id);
+    assert.equal(at(m.solution.limit).level, 'ok', m.id);
+    assert.equal(at(needed).level, 'ok', m.id);
+    assert.equal(at(needed - 1).level, 'low', m.id);
+    assert.equal(at(20).level, 'high', m.id);
+    assert.equal(at(20).wasted, 0, m.id);
+  }
+});
+
+test('turn feedback: wandering reports the turns and tokens it burned', () => {
+  const m = byId('train');
+  const h = { parts: ['goal', 'search'], limit: 10 };
+  const f = limitFeedback(m, h, run(m, h));
+  assert.deepEqual([f.level, f.needed, f.wasted, f.wastedTokens], ['high', 6, 4, 640]);
+});
+
+test('turn feedback: none when the limit is fixed', () => {
+  const m = byId('refund');
+  assert.equal(limitFeedback(m, m.solution, run(m, m.solution)), null);
 });
