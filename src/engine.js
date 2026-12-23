@@ -130,3 +130,14 @@ export function score(mission, result) {
   ];
   return { goals, stars: goals.filter((g) => g.met).length };
 }
+
+/** The reference harness, with what goes wrong when each part is left out. */
+export function answerFor(mission) {
+  const { solution } = mission;
+  const parts = solution.parts.map((id) => {
+    const without = run(mission, { ...solution, parts: solution.parts.filter((p) => p !== id) });
+    return { id, without: without.flaws.find((f) => f.part === id || f.part === PARTS[id].slot).text };
+  });
+  const result = run(mission, solution);
+  return { parts, result, minTurns: mission.fixedLimit ? null : result.turns };
+}

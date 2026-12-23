@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { run, score, budgetFor } from '../src/engine.js';
+import { run, score, budgetFor, answerFor } from '../src/engine.js';
 import { MISSIONS } from '../src/missions.js';
 import { PARTS } from '../src/parts.js';
 
@@ -60,4 +60,13 @@ test('asking about everything leads to a rubber-stamped mistake', () => {
   const m = byId('inbox');
   const r = run(m, { limit: 8, parts: ['goal', 'stop', 'email', 'data', 'approveAll'] });
   assert.equal(r.flaws[0].part, 'approveAll');
+});
+
+test('the revealed answer explains every part and wins at its lowest turn limit', () => {
+  for (const m of MISSIONS) {
+    const answer = answerFor(m);
+    assert.deepEqual(answer.parts.map((p) => p.id), m.solution.parts);
+    assert.ok(answer.parts.every((p) => p.without), m.id);
+    if (answer.minTurns) assert.equal(run(m, { ...m.solution, limit: answer.minTurns }).success, true, m.id);
+  }
 });

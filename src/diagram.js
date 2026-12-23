@@ -23,7 +23,7 @@ const arrow = (char, area = '') => {
 };
 
 // Job -> instructions -> loop(model -> guardrails -> tools -> checks -> memory -> model) -> answer
-export function drawDiagram(harness, result) {
+export function drawDiagram(harness, result, caption = 'Your bot’s architecture') {
   const slots = describeSlots(harness, result);
   const node = (slot, role) => {
     const { state, parts } = slots[slot];
@@ -36,7 +36,7 @@ export function drawDiagram(harness, result) {
   const plain = (name, title, role) => el('div', `node ${name}`, el('b', '', title), el('span', 'role', role));
 
   return el('figure', 'diagram',
-    el('figcaption', '', '🗺️ Your bot’s architecture'),
+    el('figcaption', '', `🗺️ ${caption}`),
     plain('job', '🙋 You', 'give it the job'),
     arrow('↓'),
     node('instructions', 'read by the model on every turn'),

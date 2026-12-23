@@ -1,6 +1,6 @@
 import { MISSIONS } from './missions.js';
 import { PARTS, SLOTS } from './parts.js';
-import { run, score, budgetFor } from './engine.js';
+import { run, score, budgetFor, answerFor } from './engine.js';
 import { drawBot } from './bot.js';
 import { drawDiagram } from './diagram.js';
 import { showVersion } from './version.js';
@@ -61,6 +61,7 @@ function openMission(i, focus = false) {
   $('materials').textContent = m.materials ?? '';
   renderNav();
   renderBench(m);
+  toggleAnswer(false);
   clearLog();
   refresh();
   if (focus) { $('title').focus({ preventScroll: true }); window.scrollTo(0, 0); }
@@ -106,6 +107,30 @@ function refresh(mood = 'idle') {
   const cost = 100 + harness.parts.reduce((sum, p) => sum + PARTS[p].cost, 0);
   $('estimate').textContent = `About ${cost} tokens a turn. Budget: ${budgetFor(MISSIONS[index]).toLocaleString('en')}.`;
   $('code').textContent = asCode();
+}
+
+function toggleAnswer(show) {
+  $('reveal').textContent = show ? '🙈 Hide answer' : '💡 Reveal answer';
+  $('reveal').setAttribute('aria-expanded', String(show));
+  $('answer').hidden = !show;
+  if (!show) return $('answer').replaceChildren();
+
+  const m = MISSIONS[index];
+  const { parts, result, minTurns } = answerFor(m);
+  const fit = el('button', { type: 'button', className: 'primary' }, emoji('🔧'), ' Fit these parts');
+  fit.onclick = () => {
+    harness = { parts: [...m.solution.parts], limit: m.solution.limit };
+    renderBench(m);
+    changed();
+    $('run').scrollIntoView({ block: 'center' });
+    $('run').focus({ preventScroll: true });
+  };
+  $('answer').replaceChildren(
+    el('h3', {}, 'The answer'),
+    el('ul', {}, ...parts.map(({ id, without }) => el('li', {}, emoji(PARTS[id].emoji), ' ', el('b', {}, PARTS[id].name), el('span', {}, `Without it: ${without}`))),
+      ...(minTurns ? [el('li', {}, emoji('🔋'), ' ', el('b', {}, `Turn limit: ${minTurns} or more`), el('span', {}, 'Any fewer and it’s cut off before it finishes.'))] : [])),
+    fit,
+    drawDiagram(m.solution, result, 'The answer’s architecture'));
 }
 
 function asCode() {
@@ -174,13 +199,15 @@ function showVerdict(m, result) {
     const [first, ...others] = result.flaws;
     const again = el('button', { type: 'button' }, 'Back to the bench');
     again.onclick = () => { $('slots').scrollIntoView({ block: 'start' }); $('slots').querySelector('input').focus({ preventScroll: true }); };
+    const reveal = el('button', { type: 'button' }, emoji('💡'), ' Reveal answer');
+    reveal.onclick = () => { toggleAnswer(true); $('answer').scrollIntoView({ block: 'start' }); $('answer').focus({ preventScroll: true }); };
     card = el('div', { className: 'fail' },
       el('h3', {}, emoji('💥'), ' The job went wrong'),
       el('p', {}, el('b', {}, first.text)),
       el('p', {}, first.why),
       ...(others.length ? [el('p', {}, `${others.length} more ${others.length === 1 ? 'problem is' : 'problems are'} marked “Trouble” above. Fix this one first, or tackle them all.`)] : []),
       drawDiagram(harness, result),
-      again);
+      el('div', { className: 'actions' }, again, reveal));
   } else {
     const { goals, stars: got } = score(m, result);
     stars[m.id] = Math.max(got, stars[m.id] ?? 0);
@@ -209,6 +236,7 @@ function showVerdict(m, result) {
 }
 
 $('run').onclick = start;
+$('reveal').onclick = () => toggleAnswer($('answer').hidden);
 $('skip').onclick = () => playback?.finish();
 $('reset').onclick = () => {
   if (!confirm('Erase your stars and start from the first mission?')) return;
