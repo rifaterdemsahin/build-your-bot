@@ -188,3 +188,15 @@ footer a { color: var(--good); }
   #finale-bot { max-width: 180px; margin: auto; width: 100%; }
 }
 .boards #my-score :is(th, td):nth-child(2) { white-space: nowrap; overflow-wrap: normal; }
+
+#qr-open { display: flex; align-items: center; gap: .6rem; color: var(--ink); font-weight: 800; text-decoration: none; line-height: 1.2; }
+#qr-open img { display: block; border: 2px solid var(--edge); border-radius: 8px; }
+#qr-open:hover img { border-color: var(--ink); }
+#qr-open small { display: block; font-weight: 400; color: var(--soft); font-size: .9rem; }
+#qr { border: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 2vmin; background: var(--paper); color: var(--ink); text-align: center; }
+#qr[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; }
+#qr h2 { font-size: clamp(1.5rem, 5vmin, 3.5rem); font-weight: 800; }
+#qr img { width: min(90vw, 66dvh); height: auto; border-radius: 16px; }
+#qr p { font-size: clamp(1.3rem, 5vmin, 3.2rem); font-weight: 800; }
+#qr p a { color: var(--good); }
+@media (max-width: 480px) { #qr-open img { width: 48px; height: 48px; } }

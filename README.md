@@ -2,6 +2,8 @@
 
 🎮 **Play it: https://build-your-bot.fly.dev/**
 
+📱 Presenting? Show the QR code full screen: https://build-your-bot.fly.dev/#qr
+
 A browser game about how AI agents work. You fit a bot with a harness
 (instructions, tools, a turn limit, memory, checks and guardrails), send it on a
 job, and fix what goes wrong. There are seven missions, and each adds one idea.

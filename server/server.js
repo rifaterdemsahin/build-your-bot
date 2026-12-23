@@ -6,7 +6,7 @@ import { dirname, extname, join } from 'node:path';
 import { BadScore, openScores } from './scores.js';
 
 const ROOT = join(import.meta.dirname, '..');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const MAX_BODY = 8192;
 const PER_MINUTE = 10;
 

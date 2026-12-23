@@ -69,6 +69,6 @@ test('too many posts from one address are slowed down', () => withServer(async (
 }));
 
 test('serves the game and nothing else', () => withServer(async ({ url }) => {
-  for (const p of ['/', '/style.css', '/src/app.js', '/images/academy-banner.jpg']) assert.equal((await fetch(url + p)).status, 200, p);
+  for (const p of ['/', '/style.css', '/src/app.js', '/images/academy-banner.jpg', '/images/qr.svg']) assert.equal((await fetch(url + p)).status, 200, p);
   for (const p of ['/package.json', '/server/scores.js', '/data/scores.db', '/..%2fpackage.json', '/src/../package.json', '/.git/config']) assert.equal((await fetch(url + p)).status, 404, p);
 }));

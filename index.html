@@ -13,7 +13,14 @@
 <header class="top">
   <h1><span aria-hidden="true">🤖</span> Build Your Bot</h1>
   <nav aria-label="Missions"><ol id="missions"></ol></nav>
+  <a id="qr-open" href="#qr"><img src="images/qr.svg" width="72" height="72" alt=""><span>Scan to play<small>Click to enlarge</small></span></a>
 </header>
+<dialog id="qr" aria-labelledby="qr-title">
+  <h2 id="qr-title"><span aria-hidden="true">📱</span> Scan to play Build Your Bot</h2>
+  <img src="images/qr.svg" alt="QR code for build-your-bot.fly.dev">
+  <p><a href="https://build-your-bot.fly.dev/">build-your-bot.fly.dev</a></p>
+  <form method="dialog"><button autofocus>Close</button></form>
+</dialog>
 <main id="game">
   <section class="brief" aria-labelledby="title">
     <h2 id="title" tabindex="-1"></h2>

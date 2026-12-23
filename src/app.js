@@ -317,3 +317,13 @@ $('reset').onclick = () => {
 const finale = setupFinale({ savePlays, openMission: (i) => openMission(i, true) });
 openMission(index);
 showVersion($('version'));
+
+// The big QR code has its own address (#qr), so a presenter can open it directly.
+const syncQr = () => {
+  const wanted = location.hash === '#qr';
+  if (wanted && !$('qr').open) $('qr').showModal();
+  if (!wanted && $('qr').open) $('qr').close();
+};
+$('qr').onclose = () => { if (location.hash === '#qr') history.replaceState(null, '', location.pathname); };
+addEventListener('hashchange', syncQr);
+syncQr();
